@@ -1,0 +1,6 @@
+{
+  "name": "Проводка P10",
+  "description": "Справочник проводки блока управления Nissan Primera P10 GA16DS с катализатором. Контакты разъёмов, поиск по узлам и заводские схемы с увеличением.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
