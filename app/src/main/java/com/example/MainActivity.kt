@@ -7,7 +7,9 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -19,17 +21,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Schema
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Schema
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -38,13 +47,16 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,10 +64,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.AppTab
+import com.example.ui.WiringUiState
 import com.example.ui.WiringViewModel
 import com.example.ui.screens.ConnectorScreen
 import com.example.ui.screens.DiagramsScreen
+import com.example.ui.screens.HelpScreen
 import com.example.ui.screens.PartsScreen
+import com.example.ui.theme.CautionBorderColor
 import com.example.ui.theme.ProvodkaP10Theme
 
 class MainActivity : ComponentActivity() {
@@ -78,6 +93,15 @@ private fun ProvodkaApp(
     viewModel: WiringViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val view = LocalView.current
+
+    // Keep screen awake while working in the garage without requiring extra permissions
+    DisposableEffect(view, state.keepScreenOn) {
+        view.keepScreenOn = state.keepScreenOn
+        onDispose {
+            view.keepScreenOn = false
+        }
+    }
 
     // Return to primary connector tab on system Back from secondary tabs
     BackHandler(enabled = state.selectedTab != AppTab.CONNECTOR) {
@@ -139,7 +163,11 @@ private fun ProvodkaApp(
                         .fillMaxHeight(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    AppHeader(modifier = Modifier.widthIn(max = 760.dp))
+                    AppHeader(
+                        keepScreenOn = state.keepScreenOn,
+                        onToggleKeepScreenOn = viewModel::toggleKeepScreenOn,
+                        modifier = Modifier.widthIn(max = 760.dp)
+                    )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
                     Box(
                         modifier = Modifier
@@ -177,7 +205,8 @@ private fun ProvodkaApp(
                                     label = {
                                         Text(
                                             text = stringResource(tab.labelRes),
-                                            maxLines = 1
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     },
                                     colors = NavigationBarItemDefaults.colors(
@@ -199,7 +228,10 @@ private fun ProvodkaApp(
                         .fillMaxSize()
                         .padding(innerPadding)
                 ) {
-                    AppHeader()
+                    AppHeader(
+                        keepScreenOn = state.keepScreenOn,
+                        onToggleKeepScreenOn = viewModel::toggleKeepScreenOn
+                    )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
                     Box(modifier = Modifier.weight(1f)) {
                         TabContent(state = state, viewModel = viewModel)
@@ -211,40 +243,79 @@ private fun ProvodkaApp(
 }
 
 @Composable
-private fun AppHeader(modifier: Modifier = Modifier) {
-    Column(
+private fun AppHeader(
+    keepScreenOn: Boolean,
+    onToggleKeepScreenOn: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(
-            text = stringResource(R.string.app_header_title),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = stringResource(R.string.app_header_subtitle),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.app_header_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = stringResource(
+                    if (keepScreenOn) R.string.garage_mode_on else R.string.app_header_subtitle
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (keepScreenOn) CautionBorderColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = if (keepScreenOn) CautionBorderColor.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surface,
+            border = BorderStroke(
+                width = 1.dp,
+                color = if (keepScreenOn) CautionBorderColor else MaterialTheme.colorScheme.outline
+            ),
+            modifier = Modifier.padding(end = 4.dp)
+        ) {
+            IconButton(
+                onClick = onToggleKeepScreenOn,
+                modifier = Modifier.testTag("garage_keep_screen_on_button")
+            ) {
+                Icon(
+                    imageVector = if (keepScreenOn) Icons.Rounded.LightMode else Icons.Outlined.LightMode,
+                    contentDescription = stringResource(R.string.garage_mode_cd),
+                    tint = if (keepScreenOn) CautionBorderColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
     }
 }
 
 @Composable
 private fun TabContent(
-    state: com.example.ui.WiringUiState,
+    state: WiringUiState,
     viewModel: WiringViewModel
 ) {
     when (state.selectedTab) {
         AppTab.CONNECTOR -> ConnectorScreen(
             selectedPinNumber = state.selectedPinNumber,
             scrollToInfoTrigger = state.scrollToInfoTrigger,
-            onPinSelected = viewModel::selectPin
+            pinStatuses = state.pinStatuses,
+            pinNotes = state.pinNotes,
+            favoritePins = state.favoritePins,
+            onPinSelected = viewModel::selectPin,
+            onSetPinStatus = viewModel::setPinStatus,
+            onSetPinNote = viewModel::setPinNote,
+            onToggleFavorite = viewModel::toggleFavoritePin,
+            onResetChecklist = viewModel::resetAllChecks
         )
 
         AppTab.PARTS -> PartsScreen(
@@ -265,6 +336,11 @@ private fun TabContent(
             onZoomChange = viewModel::setDiagramZoom,
             onOpenPinDetails = viewModel::jumpToPinFromPart
         )
+
+        AppTab.HELP -> HelpScreen(
+            pinStatuses = state.pinStatuses,
+            onPinClick = viewModel::jumpToPinFromPart
+        )
     }
 }
 
@@ -272,4 +348,5 @@ private fun tabIcon(tab: AppTab, selected: Boolean): ImageVector = when (tab) {
     AppTab.CONNECTOR -> if (selected) Icons.Rounded.GridView else Icons.Outlined.GridView
     AppTab.PARTS -> if (selected) Icons.Rounded.Search else Icons.Outlined.Search
     AppTab.DIAGRAMS -> if (selected) Icons.Rounded.Schema else Icons.Outlined.Schema
+    AppTab.HELP -> if (selected) Icons.Rounded.Build else Icons.Outlined.Build
 }

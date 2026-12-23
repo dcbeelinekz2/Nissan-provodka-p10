@@ -15,6 +15,9 @@ val SwatchBorderColor = Color(0xFF94A3B8)
 val CautionBorderColor = Color(0xFFF59E0B)
 val CautionTint = Color(0xFF272219)
 val DiagramPaper = Color(0xFFFFFFFF)
+val StatusOkGreen = Color(0xFF22C55E)
+val StatusIssueRed = Color(0xFFEF4444)
+val FavoriteGold = Color(0xFFFACC15)
 
 // Factory wire insulation color codes
 val WireColorMap: Map<String, Color> = mapOf(

@@ -17,6 +17,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -30,11 +31,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -78,6 +81,8 @@ import com.example.data.TraceWire
 import com.example.data.WiringData
 import com.example.ui.components.WireSwatch
 import com.example.ui.theme.BlueprintBlue
+import com.example.ui.theme.CautionBorderColor
+import com.example.ui.theme.CautionTint
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.SlateOutline
 import com.example.ui.theme.SlateSurface
@@ -113,24 +118,42 @@ fun InteractiveTraceView(
     modifier: Modifier = Modifier
 ) {
     var activeGroup by remember { mutableStateOf(TraceGroup.C16) }
+    var colorFilter by remember { mutableStateOf<String?>(null) }
     var selection by remember { mutableStateOf<TraceSelection?>(null) }
 
     val wires = remember(activeGroup) { TraceData.wiresForGroup(activeGroup) }
     val nodes = remember(activeGroup) { TraceData.nodesForGroup(activeGroup) }
     val pinNumbers = remember(activeGroup) { TraceData.pinNumbersForGroup(activeGroup) }
+    val availableColors = remember(wires) { wires.map { it.wireColor }.distinct().sorted() }
 
-    val highlightedWireIds: Set<String> = remember(selection, wires) {
+    val duplicatePinsForColor: List<Int> = remember(colorFilter) {
+        if (colorFilter == null) {
+            emptyList()
+        } else {
+            WiringData.pins.values
+                .filter { it.wireColor == colorFilter }
+                .map { it.number }
+                .sorted()
+        }
+    }
+
+    val highlightedWireIds: Set<String> = remember(selection, colorFilter, wires) {
         when (val sel = selection) {
-            null -> emptySet()
             is TraceSelection.Wire -> setOf(sel.wireId)
             is TraceSelection.Pin -> wires.filter { it.pinNumber == sel.pinNumber }.map { it.id }.toSet()
             is TraceSelection.Node -> wires.filter { it.nodeId == sel.nodeId }.map { it.id }.toSet()
+            null -> {
+                if (colorFilter != null) {
+                    wires.filter { it.wireColor == colorFilter }.map { it.id }.toSet()
+                } else {
+                    emptySet()
+                }
+            }
         }
     }
 
     val highlightedPins: Set<Int> = remember(selection, highlightedWireIds, wires) {
         when (val sel = selection) {
-            null -> emptySet()
             is TraceSelection.Pin -> setOf(sel.pinNumber)
             else -> wires.filter { it.id in highlightedWireIds }.map { it.pinNumber }.toSet()
         }
@@ -138,13 +161,12 @@ fun InteractiveTraceView(
 
     val highlightedNodes: Set<String> = remember(selection, highlightedWireIds, wires) {
         when (val sel = selection) {
-            null -> emptySet()
             is TraceSelection.Node -> setOf(sel.nodeId)
             else -> wires.filter { it.id in highlightedWireIds }.map { it.nodeId }.toSet()
         }
     }
 
-    val hasSelection = selection != null
+    val hasSelection = selection != null || colorFilter != null
 
     val infiniteTransition = rememberInfiniteTransition(label = "wire_pulse")
     val pulseProgress by infiniteTransition.animateFloat(
@@ -173,6 +195,7 @@ fun InteractiveTraceView(
                 OutlinedButton(
                     onClick = {
                         activeGroup = group
+                        colorFilter = null
                         selection = null
                     },
                     shape = RoundedCornerShape(8.dp),
@@ -207,6 +230,99 @@ fun InteractiveTraceView(
                         style = MaterialTheme.typography.labelLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        // Wire color filter bar (highlights matching insulation codes & warns on duplicates)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            val allActive = colorFilter == null
+            OutlinedButton(
+                onClick = {
+                    colorFilter = null
+                    selection = null
+                },
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (allActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surface,
+                    contentColor = if (allActive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                ),
+                border = BorderStroke(1.dp, if (allActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
+                modifier = Modifier.heightIn(min = 48.dp).testTag("trace_color_all")
+            ) {
+                Text(
+                    text = stringResource(R.string.trace_color_filter_all),
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1
+                )
+            }
+
+            availableColors.forEach { code ->
+                val active = colorFilter == code
+                OutlinedButton(
+                    onClick = {
+                        colorFilter = if (active) null else code
+                        selection = null
+                    },
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.24f) else MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    border = BorderStroke(if (active) 1.5.dp else 1.dp, if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("trace_color_$code")
+                ) {
+                    WireSwatch(
+                        colorCode = code,
+                        cornerRadius = 2.dp,
+                        modifier = Modifier.width(20.dp).height(9.dp)
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = code,
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+
+        if (colorFilter != null && duplicatePinsForColor.size > 1) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().testTag("trace_duplicate_warning"),
+                shape = RoundedCornerShape(8.dp),
+                color = CautionTint,
+                border = BorderStroke(1.dp, CautionBorderColor.copy(alpha = 0.55f))
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.WarningAmber,
+                        contentDescription = null,
+                        tint = CautionBorderColor,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.trace_same_color_warning,
+                            colorFilter.orEmpty(),
+                            duplicatePinsForColor.joinToString(", ")
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -310,10 +426,11 @@ fun InteractiveTraceView(
                                     bestWireId = wireId
                                 }
                             }
+                            val pickedWireId = bestWireId
                             selection = when {
-                                bestWireId == null -> null
-                                selection == TraceSelection.Wire(bestWireId!!) -> null
-                                else -> TraceSelection.Wire(bestWireId!!)
+                                pickedWireId == null -> null
+                                selection == TraceSelection.Wire(pickedWireId) -> null
+                                else -> TraceSelection.Wire(pickedWireId)
                             }
                         }
                     }

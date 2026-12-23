@@ -39,4 +39,34 @@
     <string name="trace_clear">Сброс</string>
     <string name="trace_ecu_title">ЭБУ</string>
     <string name="trace_multi_branch">Связанных веток: %1$d</string>
+    <string name="tab_help">Помощь</string>
+    <string name="garage_mode_on">Экран не гаснет</string>
+    <string name="garage_mode_off">Экран авто</string>
+    <string name="garage_mode_cd">Режим в гараже: не выключать экран</string>
+
+    <string name="favorites_title">Избранные контакты</string>
+    <string name="favorite_add_cd">Добавить в избранное</string>
+    <string name="favorite_remove_cd">Убрать из избранного</string>
+
+    <string name="checklist_progress">Проверено: %1$d из %2$d</string>
+    <string name="checklist_reset">Сбросить</string>
+    <string name="checklist_reset_title">Сбросить все отметки?</string>
+    <string name="checklist_reset_body">Статусы проверки и заметки по замерам для всех контактов будут очищены. Избранное останется.</string>
+    <string name="checklist_confirm">Сбросить</string>
+    <string name="checklist_cancel">Отмена</string>
+
+    <string name="status_unchecked">Не проверен</string>
+    <string name="status_ok">Норма</string>
+    <string name="status_issue">Проблема</string>
+
+    <string name="pin_note_label">Заметка по замеру</string>
+    <string name="pin_note_placeholder">Например: 12.4 В или 2.3 кОм</string>
+
+    <string name="trace_color_filter_all">Все цвета</string>
+    <string name="trace_same_color_warning">Совпадение цвета %1$s на контактах: %2$s — не перепутайте!</string>
+
+    <string name="help_section_symptoms">Симптомы</string>
+    <string name="help_section_relays">Реле</string>
+    <string name="help_section_measurements">Замеры</string>
+    <string name="help_open_pin_hint">Нажмите контакт, чтобы открыть его на схеме разъёма.</string>
 </resources>
