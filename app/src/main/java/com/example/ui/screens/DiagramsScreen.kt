@@ -20,11 +20,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -67,28 +71,11 @@ fun DiagramsScreen(
     onZoomIn: () -> Unit,
     onZoomOut: () -> Unit,
     onZoomChange: (Int) -> Unit,
+    onOpenPinDetails: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var showInteractiveTrace by remember { mutableStateOf(true) }
     val safeIndex = selectedDiagramIndex.coerceIn(0, WiringData.diagrams.lastIndex)
-    val diagram = WiringData.diagrams[safeIndex]
-    val diagramLabel = stringResource(diagram.labelRes)
-    val painter = painterResource(diagram.drawableRes)
-    val intrinsic = painter.intrinsicSize
-    val imageAspect = if (intrinsic.width > 0f && intrinsic.height > 0f) {
-        intrinsic.width / intrinsic.height
-    } else {
-        4f / 3f
-    }
-
-    var panOffset by remember(safeIndex) { mutableStateOf(Offset.Zero) }
-    var liveScale by remember(safeIndex) { mutableFloatStateOf(zoomPercent / 100f) }
-
-    LaunchedEffect(zoomPercent) {
-        liveScale = zoomPercent / 100f
-        if (zoomPercent <= 100) {
-            panOffset = Offset.Zero
-        }
-    }
 
     Column(
         modifier = modifier
@@ -97,15 +84,61 @@ fun DiagramsScreen(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Diagram selector row
+        // Primary mode button: Interactive vector wire trace schematic
+        OutlinedButton(
+            onClick = { showInteractiveTrace = true },
+            shape = RoundedCornerShape(10.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = if (showInteractiveTrace) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.surface
+                },
+                contentColor = if (showInteractiveTrace) {
+                    MaterialTheme.colorScheme.onPrimary
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                }
+            ),
+            border = BorderStroke(
+                width = 1.dp,
+                color = if (showInteractiveTrace) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.outline
+                }
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .testTag("diagram_tab_trace")
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.AccountTree,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.diagram_trace),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1
+            )
+        }
+
+        // Factory high-contrast scan selector row
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             WiringData.diagrams.forEachIndexed { index, item ->
-                val isSelected = index == safeIndex
+                val isSelected = !showInteractiveTrace && index == safeIndex
                 OutlinedButton(
-                    onClick = { onSelectDiagram(index) },
+                    onClick = {
+                        showInteractiveTrace = false
+                        onSelectDiagram(index)
+                    },
                     shape = RoundedCornerShape(8.dp),
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
                     colors = ButtonDefaults.outlinedButtonColors(
@@ -143,6 +176,104 @@ fun DiagramsScreen(
             }
         }
 
+        if (showInteractiveTrace) {
+            InteractiveTraceView(
+                onOpenPinDetails = onOpenPinDetails
+            )
+        } else {
+            FactoryScanViewer(
+                safeIndex = safeIndex,
+                zoomPercent = zoomPercent,
+                onZoomIn = onZoomIn,
+                onZoomOut = onZoomOut,
+                onZoomChange = onZoomChange
+            )
+        }
+
+        // Wire color legend card
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        ) {
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.diagram_color_legend),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    WiringData.colorLegend.forEach { item ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            WireSwatch(
+                                colorCode = item.code,
+                                cornerRadius = 2.dp,
+                                modifier = Modifier
+                                    .width(20.dp)
+                                    .height(10.dp)
+                            )
+                            Text(
+                                text = item.code,
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = item.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun FactoryScanViewer(
+    safeIndex: Int,
+    zoomPercent: Int,
+    onZoomIn: () -> Unit,
+    onZoomOut: () -> Unit,
+    onZoomChange: (Int) -> Unit
+) {
+    val diagram = WiringData.diagrams[safeIndex]
+    val diagramLabel = stringResource(diagram.labelRes)
+    val painter = painterResource(diagram.drawableRes)
+    val intrinsic = painter.intrinsicSize
+    val imageAspect = if (intrinsic.width > 0f && intrinsic.height > 0f) {
+        intrinsic.width / intrinsic.height
+    } else {
+        4f / 3f
+    }
+
+    var panOffset by remember(safeIndex) { mutableStateOf(Offset.Zero) }
+    var liveScale by remember(safeIndex) { mutableFloatStateOf(zoomPercent / 100f) }
+
+    LaunchedEffect(zoomPercent) {
+        liveScale = zoomPercent / 100f
+        if (zoomPercent <= 100) {
+            panOffset = Offset.Zero
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Zoom toolbar
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -266,58 +397,5 @@ fun DiagramsScreen(
                     }
             )
         }
-
-        // Wire color legend card
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(10.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-        ) {
-            Column(
-                modifier = Modifier.padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.diagram_color_legend),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    WiringData.colorLegend.forEach { item ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            WireSwatch(
-                                colorCode = item.code,
-                                cornerRadius = 2.dp,
-                                modifier = Modifier
-                                    .width(20.dp)
-                                    .height(10.dp)
-                            )
-                            Text(
-                                text = item.code,
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = item.label,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
     }
 }

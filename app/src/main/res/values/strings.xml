@@ -24,6 +24,7 @@
     <string name="parts_empty_result">Ничего не найдено.</string>
     <string name="parts_wire_jump_cd">Перейти к контакту %1$d</string>
 
+    <string name="diagram_trace">Трасса</string>
     <string name="diagram_ecu">ЭБУ</string>
     <string name="diagram_engine">Мотор</string>
     <string name="diagram_body">Кузов</string>
@@ -33,4 +34,9 @@
     <string name="diagram_zoom_percent">%1$d%%</string>
     <string name="diagram_image_cd">Заводская схема: %1$s</string>
     <string name="diagram_color_legend">Цвета: B чёрный, W белый, R красный, G зелёный, L синий, Y жёлтый, BR коричневый, OR оранжевый, PU фиолетовый. BR/W: коричневый с белой полосой.</string>
+    <string name="trace_hint">Нажмите на провод, пин ЭБУ или узел справа — покажем маршрут и проверку.</string>
+    <string name="trace_open_pin">К контакту %1$d</string>
+    <string name="trace_clear">Сброс</string>
+    <string name="trace_ecu_title">ЭБУ</string>
+    <string name="trace_multi_branch">Связанных веток: %1$d</string>
 </resources>

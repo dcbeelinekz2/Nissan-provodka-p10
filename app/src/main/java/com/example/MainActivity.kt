@@ -262,7 +262,8 @@ private fun TabContent(
             onSelectDiagram = viewModel::selectDiagram,
             onZoomIn = viewModel::zoomInDiagram,
             onZoomOut = viewModel::zoomOutDiagram,
-            onZoomChange = viewModel::setDiagramZoom
+            onZoomChange = viewModel::setDiagramZoom,
+            onOpenPinDetails = viewModel::jumpToPinFromPart
         )
     }
 }
