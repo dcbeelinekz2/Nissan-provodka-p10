@@ -69,4 +69,25 @@
     <string name="help_section_relays">Реле</string>
     <string name="help_section_measurements">Замеры</string>
     <string name="help_open_pin_hint">Нажмите контакт, чтобы открыть его на схеме разъёма.</string>
+
+    <string name="checklist_share_cd">Поделиться отчётом</string>
+    <string name="checklist_share">Отчёт</string>
+
+    <string name="ect_calc_title">Проверка ДТОЖ (F14) — калькулятор</string>
+    <string name="ect_calc_subtitle">Ориентир Nissan FSM (NTC термистор). Выберите температуру и введите замер:</string>
+    <string name="ect_calc_input_label">Замер, кОм</string>
+    <string name="ect_calc_input_placeholder">Например: 2.5</string>
+    <string name="ect_calc_in_range">В допуске (%1$s кОм)</string>
+    <string name="ect_calc_too_low">Ниже нормы (%1$s кОм) — мотор горячее выбранной T° или КЗ/уход датчика.</string>
+    <string name="ect_calc_too_high">Выше нормы (%1$s кОм) — мотор холоднее выбранной T°, окисление F14 или обрыв.</string>
+    <string name="ect_calc_invalid">Введите число в килоомах (например, 2.4 или 0.32).</string>
+
+    <string name="search_section_pins">Контакты ЭБУ</string>
+    <string name="search_section_parts">Узлы</string>
+    <string name="search_section_relays">Реле и предохранители</string>
+    <string name="search_section_symptoms">Симптомы</string>
+    <string name="search_placeholder_universal">Поиск: пин 31, F14, BR/W, E5, искра</string>
+
+    <string name="trace_bus_power">Шина +12 В</string>
+    <string name="trace_bus_ground">Массы</string>
 </resources>

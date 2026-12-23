@@ -134,7 +134,7 @@ object WiringData {
             wireColor = "L/OR",
             title = "Датчик температуры двигателя, сигнал",
             connectors = "F14",
-            checkInstruction = "При снятом разъёме ЭБУ сопротивление между 31 и 20 равно сопротивлению датчика."
+            checkInstruction = "При снятом разъёме ЭБУ сопротивление между 31 и 20 равно сопротивлению датчика (ориентир Nissan NTC: 20°C ≈ 2.1–2.9 кОм, 50°C ≈ 0.68–1.00 кОм, 80°C ≈ 0.30–0.33 кОм)."
         ),
         32 to PinInfo(
             number = 32,
@@ -168,7 +168,7 @@ object WiringData {
             number = 107,
             wireColor = "OR/B",
             title = "Реле подогрева смеси",
-            connectors = "реле E5",
+            connectors = "F24 → M28 → реле E5",
             checkInstruction = CHECK_OUTPUT
         ),
         108 to PinInfo(
@@ -229,9 +229,9 @@ object WiringData {
             name = "Датчик разрежения",
             connectorCode = "F4",
             wires = listOf(
-                WireEntry("W/B", "питание", 101),
-                WireEntry("OR", "сигнал", 30),
-                WireEntry("B", "масса датчиков", 20),
+                WireEntry("W/B", "питание (со стороны датчика: R)", 101),
+                WireEntry("OR", "сигнал (со стороны датчика: Y)", 30),
+                WireEntry("B", "масса датчиков (со стороны датчика: B)", 20),
             )
         ),
         ComponentPart(

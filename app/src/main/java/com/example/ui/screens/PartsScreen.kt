@@ -38,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -53,6 +54,10 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.ComponentPart
+import com.example.data.PinInfo
+import com.example.data.RelayItem
+import com.example.data.SymptomGuide
+import com.example.data.UniversalSearch
 import com.example.data.WireEntry
 import com.example.ui.components.WireSwatch
 import com.example.ui.theme.JetBrainsMonoFontFamily
@@ -68,6 +73,13 @@ fun PartsScreen(
     modifier: Modifier = Modifier
 ) {
     val isSearching = searchQuery.trim().isNotEmpty()
+    val results = remember(searchQuery, filteredParts) {
+        if (isSearching) {
+            UniversalSearch.search(searchQuery)
+        } else {
+            null
+        }
+    }
 
     Column(
         modifier = modifier
@@ -81,7 +93,7 @@ fun PartsScreen(
             onValueChange = onSearchQueryChange,
             placeholder = {
                 Text(
-                    text = stringResource(R.string.parts_search_placeholder),
+                    text = stringResource(R.string.search_placeholder_universal),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -125,7 +137,8 @@ fun PartsScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        if (filteredParts.isEmpty()) {
+        val isEmpty = if (results != null) results.isEmpty else filteredParts.isEmpty()
+        if (isEmpty) {
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -158,16 +171,193 @@ fun PartsScreen(
                 contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(items = filteredParts, key = { it.id }) { part ->
-                    val expanded = isSearching || expandedPartIds.contains(part.id)
-                    PartCard(
-                        part = part,
-                        expanded = expanded,
-                        onToggle = { onToggleExpanded(part.id) },
-                        onWirePinClick = onWirePinClick
+                if (results != null) {
+                    if (results.pins.isNotEmpty()) {
+                        item(key = "hdr_pins") {
+                            SectionLabel(stringResource(R.string.search_section_pins))
+                        }
+                        items(results.pins, key = { "pin_${it.number}" }) { pin ->
+                            PinSearchRow(pin = pin, onClick = { onWirePinClick(pin.number) })
+                        }
+                    }
+
+                    if (results.parts.isNotEmpty()) {
+                        item(key = "hdr_parts") {
+                            SectionLabel(stringResource(R.string.search_section_parts))
+                        }
+                        items(results.parts, key = { "part_${it.id}" }) { part ->
+                            PartCard(
+                                part = part,
+                                expanded = true,
+                                onToggle = { onToggleExpanded(part.id) },
+                                onWirePinClick = onWirePinClick
+                            )
+                        }
+                    }
+
+                    if (results.relays.isNotEmpty()) {
+                        item(key = "hdr_relays") {
+                            SectionLabel(stringResource(R.string.search_section_relays))
+                        }
+                        items(results.relays, key = { "relay_${it.id}" }) { relay ->
+                            RelaySearchCard(relay = relay, onPinClick = onWirePinClick)
+                        }
+                    }
+
+                    if (results.symptoms.isNotEmpty()) {
+                        item(key = "hdr_symptoms") {
+                            SectionLabel(stringResource(R.string.search_section_symptoms))
+                        }
+                        items(results.symptoms, key = { "sym_${it.id}" }) { sym ->
+                            SymptomSearchCard(symptom = sym, onPinClick = onWirePinClick)
+                        }
+                    }
+                } else {
+                    items(items = filteredParts, key = { it.id }) { part ->
+                        val expanded = expandedPartIds.contains(part.id)
+                        PartCard(
+                            part = part,
+                            expanded = expanded,
+                            onToggle = { onToggleExpanded(part.id) },
+                            onWirePinClick = onWirePinClick
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
+    )
+}
+
+@Composable
+private fun PinSearchRow(
+    pin: PinInfo,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .testTag("search_pin_${pin.number}"),
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        onClick = onClick
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = pin.number.toString(),
+                    fontFamily = JetBrainsMonoFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                WireSwatch(
+                    colorCode = pin.wireColor,
+                    cornerRadius = 2.dp,
+                    modifier = Modifier.width(24.dp).height(10.dp)
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = pin.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "${pin.wireColor} · ${pin.connectors}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun RelaySearchCard(
+    relay: RelayItem,
+    onPinClick: (Int) -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        onClick = { relay.relatedPins.firstOrNull()?.let(onPinClick) },
+        enabled = relay.relatedPins.isNotEmpty()
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = "${relay.code} · ${relay.title}",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = relay.details,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun SymptomSearchCard(
+    symptom: SymptomGuide,
+    onPinClick: (Int) -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        onClick = { symptom.pins.firstOrNull()?.let(onPinClick) },
+        enabled = symptom.pins.isNotEmpty()
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = symptom.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = symptom.summary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -252,10 +442,7 @@ private fun PartCard(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
                     Spacer(modifier = Modifier.height(2.dp))
                     part.wires.forEach { wire ->
-                        WireRow(
-                            wire = wire,
-                            onPinClick = onWirePinClick
-                        )
+                        WireRow(wire = wire, onPinClick = onWirePinClick)
                     }
                 }
             }
@@ -288,11 +475,7 @@ private fun WireRow(
         color = MaterialTheme.colorScheme.background.copy(alpha = 0.55f),
         border = BorderStroke(
             width = 1.dp,
-            color = if (hasLink) {
-                MaterialTheme.colorScheme.outline
-            } else {
-                MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
-            }
+            color = if (hasLink) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
         ),
         onClick = { wire.ecuPin?.let(onPinClick) },
         enabled = hasLink
@@ -311,9 +494,7 @@ private fun WireRow(
                 WireSwatch(
                     colorCode = wire.wireColor,
                     cornerRadius = 2.dp,
-                    modifier = Modifier
-                        .width(34.dp)
-                        .height(12.dp)
+                    modifier = Modifier.width(34.dp).height(12.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(

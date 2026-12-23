@@ -119,6 +119,7 @@ fun InteractiveTraceView(
 ) {
     var activeGroup by remember { mutableStateOf(TraceGroup.C16) }
     var colorFilter by remember { mutableStateOf<String?>(null) }
+    var busFilter by remember { mutableStateOf<SignalDirection?>(null) }
     var selection by remember { mutableStateOf<TraceSelection?>(null) }
 
     val wires = remember(activeGroup) { TraceData.wiresForGroup(activeGroup) }
@@ -137,16 +138,16 @@ fun InteractiveTraceView(
         }
     }
 
-    val highlightedWireIds: Set<String> = remember(selection, colorFilter, wires) {
+    val highlightedWireIds: Set<String> = remember(selection, colorFilter, busFilter, wires) {
         when (val sel = selection) {
             is TraceSelection.Wire -> setOf(sel.wireId)
             is TraceSelection.Pin -> wires.filter { it.pinNumber == sel.pinNumber }.map { it.id }.toSet()
             is TraceSelection.Node -> wires.filter { it.nodeId == sel.nodeId }.map { it.id }.toSet()
             null -> {
-                if (colorFilter != null) {
-                    wires.filter { it.wireColor == colorFilter }.map { it.id }.toSet()
-                } else {
-                    emptySet()
+                when {
+                    busFilter != null -> wires.filter { it.direction == busFilter }.map { it.id }.toSet()
+                    colorFilter != null -> wires.filter { it.wireColor == colorFilter }.map { it.id }.toSet()
+                    else -> emptySet()
                 }
             }
         }
@@ -166,7 +167,7 @@ fun InteractiveTraceView(
         }
     }
 
-    val hasSelection = selection != null || colorFilter != null
+    val hasSelection = selection != null || colorFilter != null || busFilter != null
 
     val infiniteTransition = rememberInfiniteTransition(label = "wire_pulse")
     val pulseProgress by infiniteTransition.animateFloat(
@@ -196,6 +197,7 @@ fun InteractiveTraceView(
                     onClick = {
                         activeGroup = group
                         colorFilter = null
+                        busFilter = null
                         selection = null
                     },
                     shape = RoundedCornerShape(8.dp),
@@ -235,6 +237,74 @@ fun InteractiveTraceView(
             }
         }
 
+        // Quick common bus highlight buttons (+12V Power / Grounds)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            val powerActive = busFilter == SignalDirection.POWER
+            OutlinedButton(
+                onClick = {
+                    if (powerActive) {
+                        busFilter = null
+                    } else {
+                        activeGroup = TraceGroup.ALL
+                        colorFilter = null
+                        selection = null
+                        busFilter = SignalDirection.POWER
+                    }
+                },
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (powerActive) CautionBorderColor.copy(alpha = 0.24f) else MaterialTheme.colorScheme.surface,
+                    contentColor = if (powerActive) CautionBorderColor else MaterialTheme.colorScheme.onSurface
+                ),
+                border = BorderStroke(
+                    width = if (powerActive) 1.5.dp else 1.dp,
+                    color = if (powerActive) CautionBorderColor else MaterialTheme.colorScheme.outline
+                ),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("trace_bus_power")
+            ) {
+                Text(
+                    text = "⚡ " + stringResource(R.string.trace_bus_power),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1
+                )
+            }
+
+            val groundActive = busFilter == SignalDirection.GROUND
+            OutlinedButton(
+                onClick = {
+                    if (groundActive) {
+                        busFilter = null
+                    } else {
+                        activeGroup = TraceGroup.ALL
+                        colorFilter = null
+                        selection = null
+                        busFilter = SignalDirection.GROUND
+                    }
+                },
+                shape = RoundedCornerShape(8.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (groundActive) BlueprintBlue.copy(alpha = 0.24f) else MaterialTheme.colorScheme.surface,
+                    contentColor = if (groundActive) BlueprintBlue else MaterialTheme.colorScheme.onSurface
+                ),
+                border = BorderStroke(
+                    width = if (groundActive) 1.5.dp else 1.dp,
+                    color = if (groundActive) BlueprintBlue else MaterialTheme.colorScheme.outline
+                ),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("trace_bus_ground")
+            ) {
+                Text(
+                    text = "⊥ " + stringResource(R.string.trace_bus_ground),
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1
+                )
+            }
+        }
+
         // Wire color filter bar (highlights matching insulation codes & warns on duplicates)
         Row(
             modifier = Modifier
@@ -242,10 +312,11 @@ fun InteractiveTraceView(
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            val allActive = colorFilter == null
+            val allActive = colorFilter == null && busFilter == null
             OutlinedButton(
                 onClick = {
                     colorFilter = null
+                    busFilter = null
                     selection = null
                 },
                 shape = RoundedCornerShape(8.dp),
@@ -269,6 +340,7 @@ fun InteractiveTraceView(
                 OutlinedButton(
                     onClick = {
                         colorFilter = if (active) null else code
+                        busFilter = null
                         selection = null
                     },
                     shape = RoundedCornerShape(8.dp),

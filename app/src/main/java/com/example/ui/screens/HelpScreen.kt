@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.WarningAmber
@@ -35,8 +36,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -162,6 +166,12 @@ fun HelpScreen(
                 }
 
                 HelpSection.MEASUREMENTS -> {
+                    item(key = "ect_calculator") {
+                        EctCalculatorCard(
+                            pinStatus = pinStatuses[31] ?: PinCheckStatus.UNCHECKED,
+                            onOpenPin31 = { onPinClick(31) }
+                        )
+                    }
                     items(DiagnosticsData.measurementGroups, key = { it.id }) { group ->
                         MeasurementCard(
                             group = group,
@@ -390,6 +400,129 @@ private fun MeasurementCard(
                         pinNumber = pinNumber,
                         status = pinStatuses[pinNumber] ?: PinCheckStatus.UNCHECKED,
                         onClick = { onPinClick(pinNumber) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EctCalculatorCard(
+    pinStatus: PinCheckStatus,
+    onOpenPin31: () -> Unit
+) {
+    // Verified Nissan FSM NTC thermistor reference points (kOhm)
+    val tempRanges = remember {
+        listOf(
+            Triple("20°C", 2.1, 2.9),
+            Triple("50°C", 0.68, 1.00),
+            Triple("80°C", 0.30, 0.33)
+        )
+    }
+    var selectedTempIndex by remember { mutableStateOf(0) }
+    var readingText by remember { mutableStateOf("") }
+
+    val (tempLabel, minKohm, maxKohm) = tempRanges[selectedTempIndex]
+    val rangeText = "${String.format("%.2f", minKohm)}–${String.format("%.2f", maxKohm)}"
+    val parsedValue = readingText.trim().replace(',', '.').toDoubleOrNull()
+
+    Surface(
+        modifier = Modifier.fillMaxWidth().testTag("ect_calculator_card"),
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.ect_calc_title),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(R.string.ect_calc_subtitle),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                tempRanges.forEachIndexed { index, (label, _, _) ->
+                    val selected = index == selectedTempIndex
+                    OutlinedButton(
+                        onClick = { selectedTempIndex = index },
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.background.copy(alpha = 0.5f),
+                            contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                        ),
+                        border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("ect_temp_$index")
+                    ) {
+                        Text(text = label, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = readingText,
+                    onValueChange = { readingText = it },
+                    label = { Text(stringResource(R.string.ect_calc_input_label)) },
+                    placeholder = { Text(stringResource(R.string.ect_calc_input_placeholder)) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        focusedContainerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.5f),
+                        unfocusedContainerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.5f)
+                    ),
+                    modifier = Modifier.weight(1f).testTag("ect_resistance_input")
+                )
+
+                PinJumpChip(
+                    pinNumber = 31,
+                    status = pinStatus,
+                    onClick = onOpenPin31
+                )
+            }
+
+            if (readingText.isNotBlank()) {
+                val (message, color) = when {
+                    parsedValue == null || parsedValue < 0.0 ->
+                        stringResource(R.string.ect_calc_invalid) to MaterialTheme.colorScheme.onSurfaceVariant
+                    parsedValue in minKohm..maxKohm ->
+                        "$tempLabel: " + stringResource(R.string.ect_calc_in_range, rangeText) to StatusOkGreen
+                    parsedValue < minKohm ->
+                        "$tempLabel: " + stringResource(R.string.ect_calc_too_low, rangeText) to CautionBorderColor
+                    else ->
+                        "$tempLabel: " + stringResource(R.string.ect_calc_too_high, rangeText) to StatusIssueRed
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = color.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, color.copy(alpha = 0.55f)),
+                    modifier = Modifier.fillMaxWidth().testTag("ect_calc_result")
+                ) {
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
                     )
                 }
             }

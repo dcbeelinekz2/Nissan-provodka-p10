@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material.icons.rounded.WarningAmber
@@ -57,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -72,6 +74,7 @@ import com.example.R
 import com.example.data.ConnectorSpec
 import com.example.data.PinCheckStatus
 import com.example.data.PinInfo
+import com.example.data.ReportFormatter
 import com.example.data.WiringData
 import com.example.ui.components.WireSwatch
 import com.example.ui.theme.CautionBorderColor
@@ -146,12 +149,17 @@ fun ConnectorScreen(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Checklist progress summary bar
+        // Checklist progress summary bar with report share action
+        val context = LocalContext.current
         ChecklistProgressCard(
             checkedCount = checkedCount,
             totalPins = totalPins,
             issueCount = issueCount,
             canReset = hasDataToReset,
+            onShareClick = {
+                val report = ReportFormatter.buildChecklistReport(pinStatuses, pinNotes, favoritePins)
+                ReportFormatter.shareReport(context, report)
+            },
             onResetClick = { showResetDialog = true }
         )
 
@@ -210,6 +218,7 @@ private fun ChecklistProgressCard(
     totalPins: Int,
     issueCount: Int,
     canReset: Boolean,
+    onShareClick: () -> Unit,
     onResetClick: () -> Unit
 ) {
     val progress = if (totalPins > 0) checkedCount.toFloat() / totalPins.toFloat() else 0f
@@ -230,7 +239,8 @@ private fun ChecklistProgressCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Text(
                         text = stringResource(R.string.checklist_progress, checkedCount, totalPins),
@@ -246,19 +256,32 @@ private fun ChecklistProgressCard(
                         )
                     }
                 }
-                if (canReset) {
-                    TextButton(
-                        onClick = onResetClick,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag("checklist_reset_button")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onShareClick,
+                        modifier = Modifier.testTag("checklist_share_button")
                     ) {
-                        Text(
-                            text = stringResource(R.string.checklist_reset),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Icon(
+                            imageVector = Icons.Rounded.Share,
+                            contentDescription = stringResource(R.string.checklist_share_cd),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
                         )
+                    }
+                    if (canReset) {
+                        TextButton(
+                            onClick = onResetClick,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("checklist_reset_button")
+                        ) {
+                            Text(
+                                text = stringResource(R.string.checklist_reset),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
