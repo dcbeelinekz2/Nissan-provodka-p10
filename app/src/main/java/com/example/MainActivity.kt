@@ -26,11 +26,13 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Schema
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.LightMode
@@ -68,6 +70,7 @@ import com.example.ui.WiringUiState
 import com.example.ui.WiringViewModel
 import com.example.ui.screens.ConnectorScreen
 import com.example.ui.screens.DiagramsScreen
+import com.example.ui.screens.ElectricScreen
 import com.example.ui.screens.HelpScreen
 import com.example.ui.screens.PartsScreen
 import com.example.ui.theme.CautionBorderColor
@@ -337,6 +340,10 @@ private fun TabContent(
             onOpenPinDetails = viewModel::jumpToPinFromPart
         )
 
+        AppTab.ELECTRIC -> ElectricScreen(
+            onExit = { viewModel.selectTab(AppTab.CONNECTOR) }
+        )
+
         AppTab.HELP -> HelpScreen(
             pinStatuses = state.pinStatuses,
             onPinClick = viewModel::jumpToPinFromPart
@@ -348,5 +355,6 @@ private fun tabIcon(tab: AppTab, selected: Boolean): ImageVector = when (tab) {
     AppTab.CONNECTOR -> if (selected) Icons.Rounded.GridView else Icons.Outlined.GridView
     AppTab.PARTS -> if (selected) Icons.Rounded.Search else Icons.Outlined.Search
     AppTab.DIAGRAMS -> if (selected) Icons.Rounded.Schema else Icons.Outlined.Schema
+    AppTab.ELECTRIC -> if (selected) Icons.Rounded.Bolt else Icons.Outlined.Bolt
     AppTab.HELP -> if (selected) Icons.Rounded.Build else Icons.Outlined.Build
 }

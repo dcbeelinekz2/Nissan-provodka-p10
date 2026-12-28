@@ -7,6 +7,7 @@ enum class AppTab(@StringRes val labelRes: Int) {
     CONNECTOR(com.example.R.string.tab_connector),
     PARTS(com.example.R.string.tab_parts),
     DIAGRAMS(com.example.R.string.tab_diagrams),
+    ELECTRIC(com.example.R.string.tab_electric),
     HELP(com.example.R.string.tab_help)
 }
 
