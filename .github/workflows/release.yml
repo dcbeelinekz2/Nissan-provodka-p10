@@ -1,0 +1,33 @@
+name: Release APK
+
+on:
+  push:
+    tags: [ 'v*' ]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Create throwaway debug key
+        run: >
+          keytool -genkeypair -keystore debug.keystore -storepass android -keypass android
+          -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=dcbeelinekz2"
+      - name: Build APK
+        run: chmod +x gradlew && ./gradlew :app:assembleDebug
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk "Provodka-P10-$GITHUB_REF_NAME.apk"
+          gh release create "$GITHUB_REF_NAME" "Provodka-P10-$GITHUB_REF_NAME.apk" \
+            --title "Проводка P10 $GITHUB_REF_NAME" --notes-file .github/release-notes.md
