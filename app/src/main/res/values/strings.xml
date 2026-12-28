@@ -39,6 +39,7 @@
     <string name="trace_clear">Сброс</string>
     <string name="trace_ecu_title">ЭБУ</string>
     <string name="trace_multi_branch">Связанных веток: %1$d</string>
+    <string name="tab_electric">Электрика</string>
     <string name="tab_help">Помощь</string>
     <string name="garage_mode_on">Экран не гаснет</string>
     <string name="garage_mode_off">Экран авто</string>
