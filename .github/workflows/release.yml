@@ -29,5 +29,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk "Provodka-P10-$GITHUB_REF_NAME.apk"
-          gh release create "$GITHUB_REF_NAME" "Provodka-P10-$GITHUB_REF_NAME.apk" \
-            --title "Проводка P10 $GITHUB_REF_NAME" --notes-file .github/release-notes.md
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" --title "Проводка P10 $GITHUB_REF_NAME" --notes-file .github/release-notes.md
+          gh release edit "$GITHUB_REF_NAME" --title "Проводка P10 $GITHUB_REF_NAME" --notes-file .github/release-notes.md
+          gh release upload "$GITHUB_REF_NAME" "Provodka-P10-$GITHUB_REF_NAME.apk" --clobber
